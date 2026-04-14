@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TrafficSync – Adaptive Signal Optimizer</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:#050a0f; --panel:#0a1520; --panel2:#0d1d2e;
+  --border:#1a3a5c; --accent:#00e5ff; --accent2:#ff6b35;
+  --green:#00ff88; --yellow:#ffd600; --red:#ff3d57;
+  --text:#c8dce8; --dim:#4a6a82;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Exo 2',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(0,229,255,.03)1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.03)1px,transparent 1px);
+  background-size:40px 40px;pointer-events:none;z-index:0;}
+
+/* ── Header ─────────────────────────── */
+header{position:relative;z-index:10;padding:16px 28px;display:flex;align-items:center;
+  justify-content:space-between;border-bottom:1px solid var(--border);
+  background:linear-gradient(180deg,rgba(0,229,255,.07)0%,transparent 100%);}
+.logo{display:flex;align-items:center;gap:14px;}
+.logo h1{font-family:'Rajdhani',sans-serif;font-size:1.5rem;font-weight:700;color:#fff;
+  letter-spacing:2px;text-transform:uppercase;}
+.logo h1 span{color:var(--accent);}
+.logo small{display:block;font-size:.62rem;letter-spacing:3px;color:var(--dim);text-transform:uppercase;}
+.hdr-right{display:flex;align-items:center;gap:20px;}
+.live-badge{display:flex;align-items:center;gap:7px;font-family:'Share Tech Mono',monospace;
+  font-size:.72rem;letter-spacing:2px;color:var(--accent);}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 10px var(--green);animation:blink 1.5s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+#clock{font-family:'Share Tech Mono',monospace;font-size:.8rem;color:var(--dim);}
+.mode-badge{font-family:'Share Tech Mono',monospace;font-size:.68rem;letter-spacing:2px;
+  padding:3px 10px;border-radius:12px;border:1px solid var(--accent);
+  background:rgba(0,229,255,.1);color:var(--accent);}
+
+/* ── Controls ───────────────────────── */
+.cbar{position:relative;z-index:10;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:12px 28px;border-bottom:1px solid var(--border);background:rgba(10,21,32,.9);}
+.clabel{font-size:.68rem;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:600;}
+.mbtn{padding:7px 18px;border:1px solid var(--border);border-radius:4px;background:transparent;
+  color:var(--dim);font-family:'Exo 2',sans-serif;font-size:.78rem;letter-spacing:1px;
+  text-transform:uppercase;cursor:pointer;transition:all .2s;font-weight:600;}
+.mbtn.on{background:rgba(0,229,255,.12);border-color:var(--accent);color:var(--accent);
+  box-shadow:0 0 12px rgba(0,229,255,.2);}
+.mbtn:hover:not(.on){border-color:var(--dim);color:var(--text);}
+.csep{width:1px;height:26px;background:var(--border);}
+.sgrp{display:flex;align-items:center;gap:9px;}
+input[type=range]{-webkit-appearance:none;width:110px;height:4px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;
+  border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(0,229,255,.6);cursor:pointer;}
+.sval{font-family:'Share Tech Mono',monospace;font-size:.82rem;color:var(--accent);min-width:32px;}
+.rbtn{margin-left:auto;padding:7px 18px;border:1px solid var(--border);border-radius:4px;
+  background:transparent;color:var(--accent2);font-family:'Exo 2',sans-serif;font-size:.78rem;
+  letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all .2s;font-weight:600;}
+.rbtn:hover{border-color:var(--accent2);background:rgba(255,107,53,.1);}
+
+/* ── Layout ─────────────────────────── */
+main{position:relative;z-index:5;display:grid;grid-template-columns:1fr 330px;min-height:calc(100vh - 118px);}
+
+/* ── Cards ──────────────────────────── */
+.igrid{padding:20px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:16px;}
+.icard{background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden;
+  display:flex;flex-direction:column;transition:border-color .3s;}
+.icard:hover{border-color:rgba(0,229,255,.4);}
+.chdr{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border);background:rgba(0,229,255,.04);}
+.ctitle{font-family:'Rajdhani',sans-serif;font-size:1.05rem;font-weight:700;
+  letter-spacing:2px;color:#fff;text-transform:uppercase;}
+.cphase{font-family:'Share Tech Mono',monospace;font-size:.68rem;letter-spacing:1px;
+  padding:2px 9px;border-radius:12px;background:rgba(0,229,255,.1);
+  border:1px solid var(--border);color:var(--accent);}
+.cbody{padding:12px;flex:1;}
+
+/* ── Intersection visual ─────────────── */
+.ivisual{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:10px;}
+.rrow{display:flex;align-items:center;gap:4px;}
+.rcell{width:60px;height:58px;border-radius:6px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;
+  font-size:.62rem;font-weight:600;letter-spacing:1px;text-transform:uppercase;transition:all .4s;}
+.rcell.green{background:rgba(0,255,136,.12);border:1px solid var(--green);color:var(--green);}
+.rcell.yellow{background:rgba(255,214,0,.12);border:1px solid var(--yellow);color:var(--yellow);}
+.rcell.red{background:rgba(255,61,87,.12);border:1px solid var(--red);color:var(--red);}
+.sdot{width:11px;height:11px;border-radius:50%;transition:background .3s,box-shadow .3s;}
+.green .sdot{background:var(--green);box-shadow:0 0 10px var(--green);}
+.yellow .sdot{background:var(--yellow);box-shadow:0 0 10px var(--yellow);}
+.red .sdot{background:var(--red);box-shadow:0 0 10px var(--red);}
+.vnum{font-family:'Share Tech Mono',monospace;font-size:.88rem;font-weight:700;}
+.icenter{width:60px;height:58px;background:var(--panel2);border:1px solid var(--border);
+  border-radius:6px;display:flex;align-items:center;justify-content:center;position:relative;}
+.icenter::before,.icenter::after{content:'';position:absolute;background:var(--border);}
+.icenter::before{width:2px;height:100%;}
+.icenter::after{height:2px;width:100%;}
+.icenter svg{z-index:1;}
+
+/* ── Phase bar ───────────────────────── */
+.pbwrap{margin-top:4px;}
+.pblabel{display:flex;justify-content:space-between;font-size:.62rem;
+  color:var(--dim);margin-bottom:3px;font-family:'Share Tech Mono',monospace;}
+.pbtrack{height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;}
+.pbfill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .9s linear;}
+
+/* ── Lane bars ───────────────────────── */
+.lstats{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:7px;}
+.lstat{background:rgba(0,0,0,.3);border-radius:4px;padding:5px 7px;border:1px solid rgba(255,255,255,.05);}
+.lsname{font-size:.58rem;color:var(--dim);text-transform:uppercase;letter-spacing:1px;}
+.lsval{font-family:'Share Tech Mono',monospace;font-size:.88rem;color:#fff;margin-top:1px;}
+.lsbar{margin-top:3px;height:2px;background:rgba(255,255,255,.06);border-radius:1px;}
+.lsbarfill{height:100%;border-radius:1px;transition:width .5s;}
+
+/* ── Vehicle setter ─────────────────── */
+.virow{display:flex;align-items:center;gap:7px;margin-top:9px;padding-top:9px;border-top:1px solid var(--border);}
+.vsel{background:var(--panel2);border:1px solid var(--border);color:var(--text);
+  font-family:'Exo 2',sans-serif;font-size:.72rem;padding:3px 6px;border-radius:4px;outline:none;flex:1;}
+.ssbtn{padding:4px 9px;background:rgba(0,229,255,.1);border:1px solid var(--accent);
+  color:var(--accent);border-radius:4px;font-size:.68rem;cursor:pointer;transition:all .2s;
+  font-family:'Exo 2',sans-serif;font-weight:600;white-space:nowrap;}
+.ssbtn:hover{background:rgba(0,229,255,.2);}
+
+/* ── Sidebar ─────────────────────────── */
+.sidebar{border-left:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;overflow:hidden;}
+.ssec{border-bottom:1px solid var(--border);padding:14px;}
+.stitle{font-family:'Rajdhani',sans-serif;font-size:.82rem;font-weight:700;
+  letter-spacing:3px;text-transform:uppercase;color:var(--dim);margin-bottom:10px;}
+
+/* ── Stat cards ─────────────────────── */
+.agrid{display:flex;flex-direction:column;gap:7px;}
+.arow{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.scard{background:var(--panel2);border:1px solid rgba(255,255,255,.06);border-radius:6px;padding:9px 11px;}
+.sclbl{font-size:.58rem;color:var(--dim);text-transform:uppercase;letter-spacing:2px;}
+.scval{font-family:'Share Tech Mono',monospace;font-size:1.35rem;font-weight:700;color:#fff;margin-top:2px;line-height:1;}
+.scsub{font-size:.6rem;color:var(--dim);margin-top:2px;}
+.scard.ac .scval{color:var(--accent);}
+.scard.gr .scval{color:var(--green);}
+.scard.or .scval{color:var(--accent2);}
+.scard.ye .scval{color:var(--yellow);}
+
+/* ── Gauges ─────────────────────────── */
+.glist{display:flex;flex-direction:column;gap:9px;}
+.gi{}
+.gih{display:flex;justify-content:space-between;margin-bottom:3px;font-size:.72rem;}
+.gin{color:var(--text);font-weight:600;}
+.giv{font-family:'Share Tech Mono',monospace;color:var(--accent);}
+.gtrack{height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;}
+.gfill{height:100%;border-radius:3px;transition:width .8s ease;}
+
+/* ── Mini chart ─────────────────────── */
+.cbars{display:flex;align-items:flex-end;gap:3px;height:46px;}
+.cbar{flex:1;border-radius:2px 2px 0 0;transition:height .5s ease;min-height:2px;}
+
+/* ── Log ─────────────────────────────── */
+.elog{flex:1;overflow:hidden;display:flex;flex-direction:column;}
+.lscroll{flex:1;overflow-y:auto;padding:10px 14px;display:flex;flex-direction:column;gap:3px;}
+.lscroll::-webkit-scrollbar{width:4px;}
+.lscroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.lentry{display:flex;gap:7px;align-items:flex-start;font-size:.7rem;
+  padding:3px 5px;border-radius:4px;animation:slideIn .3s ease;}
+@keyframes slideIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+.lentry:hover{background:rgba(255,255,255,.03);}
+.lt{font-family:'Share Tech Mono',monospace;color:var(--dim);flex-shrink:0;}
+.lm{color:var(--text);line-height:1.4;}
+.lentry.ph .lm{color:var(--accent);}
+.lentry.wn .lm{color:var(--yellow);}
+.lentry.cl .lm{color:var(--green);}
+
+/* ── Peak banner ─────────────────────── */
+.pbanner{display:none;position:fixed;top:0;left:50%;transform:translateX(-50%);
+  background:rgba(255,61,87,.15);border:1px solid var(--red);border-radius:0 0 8px 8px;
+  padding:6px 20px;font-size:.75rem;letter-spacing:2px;color:var(--red);z-index:100;
+  font-family:'Share Tech Mono',monospace;}
+
+@media(max-width:900px){
+  main{grid-template-columns:1fr;}
+  .sidebar{border-left:none;border-top:1px solid var(--border);}
+  .igrid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="pbanner" id="peakBanner">⚠ PEAK HOUR CONGESTION DETECTED</div>
+
+<header>
+  <div class="logo">
+    <svg width="40" height="40" viewBox="0 0 42 42">
+      <circle cx="21" cy="21" r="20" fill="none" stroke="#1a3a5c" stroke-width="1.5"/>
+      <rect x="19.5" y="4" width="3" height="34" rx="1.5" fill="#0d1d2e"/>
+      <rect x="4" y="19.5" width="34" height="3" rx="1.5" fill="#0d1d2e"/>
+      <circle cx="21" cy="10" r="4" fill="#ff3d57"/><circle cx="21" cy="10" r="2" fill="#ff7a8a"/>
+      <circle cx="21" cy="21" r="4" fill="#ffd600"/><circle cx="21" cy="21" r="2" fill="#ffe566"/>
+      <circle cx="21" cy="32" r="4" fill="#00ff88"/><circle cx="21" cy="32" r="2" fill="#66ffb8"/>
+      <circle cx="10" cy="21" r="3" fill="#00e5ff" opacity=".6"/>
+      <circle cx="32" cy="21" r="3" fill="#00e5ff" opacity=".6"/>
+    </svg>
+    <div>
+      <h1>Traffic<span>Sync</span></h1>
+      <small>Adaptive Signal Optimizer v2.0</small>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="live-badge"><div class="live-dot"></div>LIVE SIMULATION</div>
+    <div id="modeBadge" class="mode-badge">ADAPTIVE</div>
+    <div id="clock">--:--:--</div>
+  </div>
+</header>
+
+<div class="cbar">
+  <span class="clabel">Mode</span>
+  <button class="mbtn on" id="btn-adaptive" onclick="setMode('adaptive')">⚡ Adaptive</button>
+  <button class="mbtn"    id="btn-fixed"    onclick="setMode('fixed')">⏱ Fixed</button>
+  <div class="csep"></div>
+  <span class="clabel">Fixed Green</span>
+  <div class="sgrp">
+    <input type="range" id="fslider" min="5" max="60" value="30" oninput="onFixedSlide(this.value)"/>
+    <span class="sval" id="fval">30s</span>
+  </div>
+  <div class="csep"></div>
+  <span class="clabel">Sim Speed</span>
+  <div class="sgrp">
+    <input type="range" id="speedSlider" min="1" max="5" value="2" oninput="onSpeed(this.value)"/>
+    <span class="sval" id="speedVal">×2</span>
+  </div>
+  <button class="rbtn" onclick="resetSim()">↺ Reset</button>
+</div>
+
+<main>
+  <div class="igrid" id="igrid"></div>
+  <div class="sidebar">
+    <div class="ssec">
+      <div class="stitle">System Analytics</div>
+      <div class="agrid">
+        <div class="arow">
+          <div class="scard ac"><div class="sclbl">Total Vehicles</div><div class="scval" id="st-tv">—</div><div class="scsub">All lanes</div></div>
+          <div class="scard gr"><div class="sclbl">Throughput</div><div class="scval" id="st-tp">—</div><div class="scsub">Vehicles/min</div></div>
+        </div>
+        <div class="arow">
+          <div class="scard ye"><div class="sclbl">Avg Wait</div><div class="scval" id="st-aw">—</div><div class="scsub">Seconds</div></div>
+          <div class="scard or"><div class="sclbl">Phases Run</div><div class="scval" id="st-cy">—</div><div class="scsub">Total cycles</div></div>
+        </div>
+        <div class="arow">
+          <div class="scard gr"><div class="sclbl">Fuel Saved</div><div class="scval" id="st-fs">—</div><div class="scsub">Est. litres</div></div>
+          <div class="scard ac"><div class="sclbl">CO₂ Reduced</div><div class="scval" id="st-co">—</div><div class="scsub">Est. kg</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ssec">
+      <div class="stitle">Intersection Efficiency</div>
+      <div class="glist" id="glist"></div>
+    </div>
+
+    <div class="ssec">
+      <div class="stitle">Traffic Volume History</div>
+      <div class="cbars" id="cbars"></div>
+    </div>
+
+    <div class="elog ssec" style="border-bottom:none;padding:0;flex:1;">
+      <div style="padding:10px 14px 4px;border-bottom:1px solid var(--border)">
+        <div class="stitle" style="margin-bottom:0">Event Log</div>
+      </div>
+      <div class="lscroll" id="lscroll"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  TrafficSync – Self-contained Simulation Engine
+// ═══════════════════════════════════════════════════════
+const INTERSECTIONS = ['Yeshwantpur','Jalhalli','Yelahanka','Chikkabanavara'];
+const LANES = ['North','South','East','West'];
+const LCOLORS = {North:'#00e5ff',South:'#9b59b6',East:'#ff6b35',West:'#2ecc71'};
+const GCOLS = ['#00e5ff','#00ff88','#ffd600','#ff6b35'];
+
+let sim = {
+  mode: 'adaptive',
+  fixedGreen: 30,
+  speedMult: 2,
+  intersections: {},
+  tick: 0,
+  totalCleared: 0,
+  peakHour: false
+};
+
+// ── Init ────────────────────────────────────────────────
+function initSim() {
+  sim.tick = 0;
+  sim.totalCleared = 0;
+  INTERSECTIONS.forEach((n,i) => {
+    sim.intersections[n] = {
+      activePhase: i % 2,        // stagger phases
+      phaseTimer: Math.floor(Math.random()*15),
+      greenDuration: 30,
+      lanes: {
+        North: { vehicles: rnd(8,22), signal:'green', waitTime:0 },
+        South: { vehicles: rnd(8,22), signal:'green', waitTime:0 },
+        East:  { vehicles: rnd(5,18), signal:'red',   waitTime:0 },
+        West:  { vehicles: rnd(5,18), signal:'red',   waitTime:0 }
+      },
+      stats: { cleared:0, avgWait:0, efficiency:72, cycles:0 }
+    };
+    applySignals(sim.intersections[n]);
+  });
+}
+
+function rnd(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+
+function applySignals(inter) {
+  LANES.forEach(l => {
+    if (inter.activePhase === 0)
+      inter.lanes[l].signal = (l==='North'||l==='South') ? 'green' : 'red';
+    else
+      inter.lanes[l].signal = (l==='East'||l==='West') ? 'green' : 'red';
+  });
+}
+
+// ── Adaptive algorithm ──────────────────────────────────
+function adaptiveGreen(inter) {
+  const ns = inter.lanes.North.vehicles + inter.lanes.South.vehicles;
+  const ew = inter.lanes.East.vehicles  + inter.lanes.West.vehicles;
+  const total = (ns + ew) || 1;
+  const MIN=10, MAX=60;
+  const ratio = inter.activePhase===0 ? ns/total : ew/total;
+  return Math.min(MAX, Math.max(MIN, Math.round(ratio * 80)));
+}
+
+// ── Simulation tick ─────────────────────────────────────
+function tick() {
+  sim.tick++;
+  const hour = (new Date().getHours() + sim.tick/3600) % 24;
+  sim.peakHour = (hour>=7&&hour<=9)||(hour>=17&&hour<=19);
+  document.getElementById('peakBanner').style.display = sim.peakHour ? 'block' : 'none';
+
+  INTERSECTIONS.forEach(name => {
+    const inter = sim.intersections[name];
+
+    // Arrivals (higher during peak)
+    const arrivalRate = sim.peakHour ? 5 : 3;
+    LANES.forEach(l => {
+      inter.lanes[l].vehicles = Math.min(50, inter.lanes[l].vehicles + rnd(0, arrivalRate));
+    });
+
+    inter.phaseTimer++;
+
+    const gd = sim.mode==='adaptive' ? adaptiveGreen(inter) : sim.fixedGreen;
+    inter.greenDuration = gd;
+
+    const timeLeft = gd - inter.phaseTimer;
+    // Yellow 3s before switch
+    if (timeLeft<=3 && timeLeft>0) {
+      const gLanes = inter.activePhase===0 ? ['North','South'] : ['East','West'];
+      gLanes.forEach(l => inter.lanes[l].signal='yellow');
+    }
+
+    if (inter.phaseTimer >= gd) {
+      inter.phaseTimer = 0;
+      inter.stats.cycles++;
+
+      const greenL = inter.activePhase===0 ? ['North','South'] : ['East','West'];
+      const redL   = inter.activePhase===0 ? ['East','West']   : ['North','South'];
+
+      greenL.forEach(l => {
+        const rate = sim.mode==='adaptive' ? Math.floor(gd*1.4) : Math.floor(gd*0.9);
+        const cleared = Math.min(inter.lanes[l].vehicles, rate);
+        inter.lanes[l].vehicles = Math.max(0, inter.lanes[l].vehicles - cleared);
+        inter.stats.cleared += cleared;
+        sim.totalCleared += cleared;
+        inter.lanes[l].waitTime = 0;
+      });
+      redL.forEach(l => { inter.lanes[l].waitTime += gd; });
+
+      // Efficiency: adaptive is better
+      const baseEff = sim.mode==='adaptive' ? 88 : 62;
+      inter.stats.efficiency = Math.min(100, baseEff + rnd(-4,4));
+
+      const totalWait = LANES.reduce((s,l)=>s+inter.lanes[l].waitTime,0);
+      inter.stats.avgWait = Math.round(totalWait/4);
+
+      inter.activePhase = inter.activePhase===0 ? 1 : 0;
+      applySignals(inter);
+
+      const phase = inter.activePhase===0?'NS':'EW';
+      addLog(`${name}: → ${phase} Green (${gd}s)`, 'ph');
+    }
+
+    // Congestion warning
+    const total = LANES.reduce((s,l)=>s+inter.lanes[l].vehicles,0);
+    if (total > 100 && sim.tick % 20 === 0)
+      addLog(`⚠ ${name}: Heavy congestion (${total} vehicles)`, 'wn');
+  });
+
+  renderAll();
+}
+
+// ── Render ──────────────────────────────────────────────
+let volHistory = [];
+let ticksSinceReset = 0;
+
+function renderAll() {
+  ticksSinceReset++;
+
+  // Build cards
+  const grid = document.getElementById('igrid');
+  INTERSECTIONS.forEach(name => {
+    let card = document.getElementById('ic-'+name);
+    if (!card) { card = buildCard(name); grid.appendChild(card); }
+    updateCard(name);
+  });
+
+  // Sidebar every 3 ticks
+  if (ticksSinceReset % 3 === 0) updateSidebar();
+}
+
+function buildCard(name) {
+  const d = document.createElement('div');
+  d.className='icard'; d.id='ic-'+name;
+  d.innerHTML=`
+  <div class="chdr">
+    <span class="ctitle">⬡ ${name}</span>
+    <span class="cphase" id="cph-${name}">NS Green</span>
+  </div>
+  <div class="cbody">
+    <div class="ivisual">
+      <div class="rrow">
+        <div style="width:60px"></div>
+        <div class="rcell red" id="rc-${name}-North"><div class="sdot"></div><div class="vnum" id="vn-${name}-North">0</div><span>N</span></div>
+        <div style="width:60px"></div>
+      </div>
+      <div class="rrow">
+        <div class="rcell red" id="rc-${name}-West"><div class="sdot"></div><div class="vnum" id="vn-${name}-West">0</div><span>W</span></div>
+        <div class="icenter">
+          <svg width="22" height="22" viewBox="0 0 22 22" style="z-index:1">
+            <circle cx="11" cy="11" r="9" fill="none" stroke="#1a3a5c" stroke-width="1"/>
+            <text x="11" y="15" text-anchor="middle" fill="#4a6a82" font-size="8" font-family="Rajdhani">${name[0]}</text>
+          </svg>
+        </div>
+        <div class="rcell red" id="rc-${name}-East"><div class="sdot"></div><div class="vnum" id="vn-${name}-East">0</div><span>E</span></div>
+      </div>
+      <div class="rrow">
+        <div style="width:60px"></div>
+        <div class="rcell red" id="rc-${name}-South"><div class="sdot"></div><div class="vnum" id="vn-${name}-South">0</div><span>S</span></div>
+        <div style="width:60px"></div>
+      </div>
+    </div>
+    <div class="pbwrap">
+      <div class="pblabel"><span>Phase Timer</span><span id="ptxt-${name}">0s / 0s</span></div>
+      <div class="pbtrack"><div class="pbfill" id="pb-${name}" style="width:0%"></div></div>
+    </div>
+    <div class="lstats" id="ls-${name}"></div>
+    <div class="virow">
+      <select class="vsel" id="vsel-${name}">${LANES.map(l=>`<option>${l}</option>`).join('')}</select>
+      <input type="range" style="flex:2;-webkit-appearance:none;height:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;outline:none;" min="0" max="50" value="10"
+        id="vr-${name}" oninput="document.getElementById('vrv-${name}').textContent=this.value"/>
+      <span class="sval" id="vrv-${name}" style="font-size:.72rem">10</span>
+      <button class="ssbtn" onclick="manualSet('${name}')">Set</button>
+    </div>
+  </div>`;
+  return d;
+}
+
+function updateCard(name) {
+  const inter = sim.intersections[name];
+  document.getElementById('cph-'+name).textContent = inter.activePhase===0?'NS Green':'EW Green';
+
+  LANES.forEach(l => {
+    const rc = document.getElementById(`rc-${name}-${l}`);
+    const vn = document.getElementById(`vn-${name}-${l}`);
+    rc.className = 'rcell ' + inter.lanes[l].signal;
+    vn.textContent = inter.lanes[l].vehicles;
+  });
+
+  const pct = inter.greenDuration>0 ? Math.min(100,Math.round(inter.phaseTimer/inter.greenDuration*100)) : 0;
+  document.getElementById('pb-'+name).style.width = pct+'%';
+  document.getElementById('ptxt-'+name).textContent = `${inter.phaseTimer}s / ${inter.greenDuration}s`;
+
+  const ls = document.getElementById('ls-'+name);
+  ls.innerHTML = LANES.map(l => {
+    const v = inter.lanes[l].vehicles;
+    const p = Math.round(v/50*100);
+    return `<div class="lstat">
+      <div class="lsname">${l}</div>
+      <div class="lsval">${v}<small style="font-size:.58rem;color:var(--dim)"> veh</small></div>
+      <div class="lsbar"><div class="lsbarfill" style="width:${p}%;background:${LCOLORS[l]}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function updateSidebar() {
+  let tv=0, tw=0, cy=0;
+  INTERSECTIONS.forEach(n => {
+    const i = sim.intersections[n];
+    LANES.forEach(l => tv += i.lanes[l].vehicles);
+    tw += i.stats.avgWait;
+    cy += i.stats.cycles;
+  });
+
+  document.getElementById('st-tv').textContent = tv;
+  document.getElementById('st-aw').textContent = Math.round(tw/4)+'s';
+  document.getElementById('st-cy').textContent = cy;
+
+  const tpm = Math.round(sim.totalCleared / Math.max(1, ticksSinceReset/60));
+  document.getElementById('st-tp').textContent = tpm;
+
+  // Fuel & CO2 estimates (adaptive saves ~15% vs fixed)
+  const saveFactor = sim.mode==='adaptive' ? 0.15 : 0.04;
+  const fuelSaved = Math.round(sim.totalCleared * 0.02 * saveFactor);
+  const co2Saved  = Math.round(fuelSaved * 2.31);
+  document.getElementById('st-fs').textContent = fuelSaved+'L';
+  document.getElementById('st-co').textContent = co2Saved+'kg';
+
+  // Gauges
+  document.getElementById('glist').innerHTML = INTERSECTIONS.map((n,i)=>{
+    const eff = sim.intersections[n].stats.efficiency;
+    return `<div class="gi">
+      <div class="gih"><span class="gin">${n}</span><span class="giv">${eff}%</span></div>
+      <div class="gtrack"><div class="gfill" style="width:${eff}%;background:${GCOLS[i]}"></div></div>
+    </div>`;
+  }).join('');
+
+  // Volume history chart
+  volHistory.push(tv);
+  if (volHistory.length > 18) volHistory.shift();
+  const mx = Math.max(...volHistory, 1);
+  document.getElementById('cbars').innerHTML = volHistory.map((v,i)=>{
+    const h = Math.round(v/mx*42);
+    const op = 0.3 + 0.7*(i/volHistory.length);
+    return `<div class="cbar" style="height:${h}px;background:linear-gradient(180deg,#00e5ff,#00e5ff22);opacity:${op}"></div>`;
+  }).join('');
+}
+
+// ── Log ─────────────────────────────────────────────────
+function addLog(msg, type='') {
+  const s = document.getElementById('lscroll');
+  const t = new Date().toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  const e = document.createElement('div');
+  e.className=`lentry ${type}`;
+  e.innerHTML=`<span class="lt">${t}</span><span class="lm">${msg}</span>`;
+  s.prepend(e);
+  while(s.children.length>80) s.lastChild.remove();
+}
+
+// ── Controls ────────────────────────────────────────────
+function setMode(m) {
+  sim.mode = m;
+  document.getElementById('btn-adaptive').classList.toggle('on', m==='adaptive');
+  document.getElementById('btn-fixed').classList.toggle('on', m==='fixed');
+  document.getElementById('modeBadge').textContent = m.toUpperCase();
+  addLog(`Mode → ${m.toUpperCase()}`, 'ph');
+}
+
+function onFixedSlide(v) {
+  sim.fixedGreen = parseInt(v);
+  document.getElementById('fval').textContent = v+'s';
+}
+
+let simInterval;
+function onSpeed(v) {
+  sim.speedMult = parseInt(v);
+  document.getElementById('speedVal').textContent = '×'+v;
+  clearInterval(simInterval);
+  simInterval = setInterval(tick, Math.round(1000/sim.speedMult));
+}
+
+function resetSim() {
+  initSim();
+  volHistory = [];
+  ticksSinceReset = 0;
+  document.getElementById('igrid').innerHTML = '';
+  addLog('Simulation reset by operator', 'wn');
+}
+
+function manualSet(name) {
+  const lane = document.getElementById('vsel-'+name).value;
+  const val  = parseInt(document.getElementById('vr-'+name).value);
+  sim.intersections[name].lanes[lane].vehicles = val;
+  addLog(`${name} ${lane}: manual set → ${val} vehicles`, 'cl');
+}
+
+// ── Clock ────────────────────────────────────────────────
+setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleTimeString(),1000);
+
+// ── Boot ─────────────────────────────────────────────────
+initSim();
+addLog('TrafficSync system online', 'ph');
+addLog('Adaptive algorithm activated', 'cl');
+simInterval = setInterval(tick, 500);   // ×2 speed default
+</script>
+</body>
+</html>
